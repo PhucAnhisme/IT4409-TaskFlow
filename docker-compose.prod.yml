@@ -1,5 +1,5 @@
 # Dùng trên SERVER production: không build, chỉ kéo (pull) image đã được CI build sẵn
-# từ GitHub Container Registry. Xem docs/10-trien-khai.md.
+# từ GitHub Container Registry. Xem README.md.
 #   IMAGE_PREFIX=ghcr.io/<user>/<repo> IMAGE_TAG=sha-abc1234 docker compose -f docker-compose.prod.yml up -d
 name: taskflow
 

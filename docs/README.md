@@ -1,53 +1,115 @@
-# Học lại môn Lập trình Web qua project TaskFlow
+# Tài liệu API của TaskFlow
 
-Bộ tài liệu này đi lại **toàn bộ 10 bài giảng** của môn. Mỗi bài có 4 phần:
+Response thành công có dạng `{ data, pagination? }`. Response lỗi có dạng `{ success: false, error: { message, code?, details? } }`. Cách cài đặt và chạy: xem [README gốc](../README.md). Bộ request mẫu: [postman/](../postman/TaskFlow.postman_collection.json).
 
-1. **Kiến thức cốt lõi**: giải thích lại ngắn gọn, có ví dụ.
-2. **Trong TaskFlow**: chỉ ra *chính xác file nào, dòng code nào* áp dụng kiến thức đó.
-3. **Tự kiểm tra**: câu hỏi kiểu thi, có đáp án (bấm để mở).
-4. **Bài tập**: mở rộng chính project này.
+## 1. Tài khoản, việc cá nhân, quản trị người dùng
 
-| # | Bài | Nội dung chính | Phần tương ứng trong project |
-|---|-----|----------------|------------------------------|
-| 1 | [Internet, Web & HTTP](01-internet-http.md) | DNS, TCP, HTTP request/response, status code, hosting | Toàn bộ luồng request trình duyệt → Nginx → API |
-| 2 | [HTML](02-html.md) | Cấu trúc tài liệu, form, semantic HTML, SEO | `frontend/index.html`, các component JSX |
-| 3 | [CSS](03-css.md) | Selector, box model, Flexbox, Grid, responsive | `frontend/src/styles/global.css` |
-| 4 | [JavaScript](04-javascript.md) | Biến, kiểu dữ liệu, hàm, closure, array, DOM, event | Khắp frontend & backend |
-| 5 | [JavaScript nâng cao](05-js-nang-cao.md) | Form, debounce, event loop, Promise, async/await | `useDebounce`, `api/client.js`, `TasksPage` |
-| 6 | [React](06-react.md) | SPA, Virtual DOM, props, state, hooks, router, context | `frontend/src/**` |
-| 7 | [Web API](07-web-api.md) | JSON, REST, status code, CORS, Fetch/Axios | `backend/src/routes`, `frontend/src/api` |
-| 8 | [Backend](08-backend.md) | Node.js, npm, Express, middleware, MVC, MongoDB | `backend/src/**` |
-| 9 | [Bảo mật Web](09-bao-mat.md) | XSS, CSRF, injection, bcrypt, JWT, IDOR, HTTPS | `middlewares/`, `auth.service.js`, `nginx/` |
-| 10 | [Triển khai](10-trien-khai.md) | Docker, Compose, CI/CD, Nginx, PaaS, monitoring | `Dockerfile`, `docker-compose.yml`, `.github/workflows` |
+| Method | Endpoint | Auth | Body / Query | Kết quả |
+|---|---|---|---|---|
+| GET | `/api/health` | – | – | `200 {status, db}` |
+| POST | `/api/auth/register` | – | `{name, email, password}` | `201 {user, accessToken}` + cookie |
+| POST | `/api/auth/login` | – | `{email, password}` | `200 {user, accessToken}` + cookie |
+| POST | `/api/auth/refresh` | cookie | – | `200 {user, accessToken}` + cookie mới |
+| POST | `/api/auth/logout` | cookie | – | `204` |
+| GET | `/api/auth/me` | Bearer | – | `200 {user}` |
+| GET | `/api/tasks` | Bearer | `?status&priority&q&sort&page&limit` | `200 {data: [...], pagination}` |
+| GET | `/api/tasks/stats` | Bearer | – | `200 {total, byStatus, overdue}` |
+| POST | `/api/tasks` | Bearer | `{title, description?, status?, priority?, dueDate?, tags?}` | `201` + `Location` |
+| GET | `/api/tasks/:id` | Bearer | – | `200` / `404` |
+| PATCH | `/api/tasks/:id` | Bearer | một vài trường bất kỳ | `200` / `404` |
+| DELETE | `/api/tasks/:id` | Bearer | – | `204` / `404` |
+| POST | `/api/users` | Bearer **admin** | `{name, email, password, role?}` | `201` / `409` |
+| GET | `/api/users` | Bearer **admin** | `?q&role&page&limit` | `200 {data, pagination}` |
+| GET | `/api/users/:id` | Bearer **admin** | – | `200` / `404` |
+| PATCH | `/api/users/:id` | Bearer **admin** | `{name?, email?, password?, role?}` | `200` / `404` / `409` |
+| DELETE | `/api/users/:id` | Bearer **admin** | – | `204` / `404` |
 
-📄 **Báo cáo bài tập lớn (Website quản lý công việc nhóm):** [bao-cao-btl.md](bao-cao-btl.md)
+Ví dụ lỗi validation (400):
 
-📝 **Bài tập nộp Lec 8:** [API quản lý người dùng + MongoDB Atlas + Postman](bai-tap-lec8.md) (hướng dẫn đặt tên theo MSSV, checklist nộp bài).
+```json
+{
+  "success": false,
+  "error": {
+    "message": "Dữ liệu không hợp lệ",
+    "details": [{ "field": "email", "message": "Email không hợp lệ" }]
+  }
+}
+```
 
-## Lộ trình học gợi ý (2 tuần, mỗi ngày 2 đến 3 giờ)
+Frontend dùng `details` để hiện lỗi **dưới đúng ô nhập** (`getFieldErrors` trong `client.js`).
 
-| Ngày | Việc cần làm |
-|------|--------------|
-| 1 | Đọc bài 1. Chạy project bằng Docker (xem [README gốc](../README.md)). Mở DevTools → tab Network, quan sát các request. |
-| 2 | Bài 2 + 3. Đọc `index.html`, `Layout.jsx`, `global.css`. Làm bài tập CSS. |
-| 3–4 | Bài 4 + 5. Làm các bài tập JavaScript thuần (chưa dùng React) ở cuối mỗi bài. |
-| 5–7 | Bài 6. Đọc frontend theo thứ tự: `main.jsx` → `App.jsx` → `context/` → `pages/TasksPage.jsx`. Làm bài tập thêm tính năng. |
-| 8 | Bài 7. Gọi thử API bằng Postman/Thunder Client/curl. |
-| 9–10 | Bài 8. Đọc backend theo đường đi của 1 request: `app.js` → `routes` → `middlewares` → `controllers` → `services` → `models`. Chạy test. |
-| 11–12 | Bài 9. Thử tự "tấn công" project (các lệnh có sẵn trong bài) và xem nó bị chặn thế nào. |
-| 13–14 | Bài 10. Đẩy code lên GitHub, xem CI chạy, deploy lên Render/VPS. |
+## 2. Dự án và cộng tác
 
-> **Cách học hiệu quả nhất:** đọc lý thuyết xong thì **mở file code tương ứng**, đọc comment trong code (comment đều ghi `Lec X` để bạn biết đang áp dụng bài nào), rồi **tự sửa thử** một chỗ và xem điều gì xảy ra. Có test tự động (`npm test`) nên sửa hỏng sẽ biết ngay.
+Tất cả cần header `Authorization: Bearer <access token>`.
 
-## Bản đồ tổng thể
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/api/projects` | đăng nhập | Dự án tôi tham gia (kèm vai trò, số task theo cột) |
+| POST | `/api/projects` | đăng nhập | Tạo dự án → 201 + `Location` |
+| GET | `/api/projects/assigned?includeDone=` | đăng nhập | Việc được giao cho tôi ở mọi dự án |
+| GET | `/api/projects/:id` | viewer+ | Chi tiết + thành viên + `myRole`, `myPermissions` |
+| PATCH | `/api/projects/:id` | admin+ | Sửa tên, mô tả, màu |
+| DELETE | `/api/projects/:id` | owner | Xoá dự án (xoá dây chuyền) → 204 |
+| GET | `/api/projects/:id/stats` | viewer+ | Thống kê theo trạng thái, theo người, số việc quá hạn |
+| GET | `/api/projects/:id/activity?before=&limit=` | viewer+ | Lịch sử, phân trang theo cursor |
+| POST | `/api/projects/:id/members` | admin+ | Thêm thành viên `{ email, role }` → 201; 404 nếu email chưa đăng ký; 409 nếu đã là thành viên |
+| PATCH | `/api/projects/:id/members/:userId` | admin+ | Đổi vai trò `{ role }` |
+| DELETE | `/api/projects/:id/members/:userId` | admin+ hoặc chính mình | Xoá thành viên / tự rời dự án → 204 |
+| POST | `/api/projects/:id/transfer` | owner | Chuyển quyền sở hữu `{ userId }` |
+| GET | `/api/projects/:id/tasks?status=&priority=&assignee=me\|none\|<id>&q=` | viewer+ | Bảng Kanban |
+| POST | `/api/projects/:id/tasks` | member+ | Tạo task (có thể kèm `assignee`) → 201 |
+| GET | `/api/projects/:id/tasks/:taskId` | viewer+ | Chi tiết |
+| PATCH | `/api/projects/:id/tasks/:taskId` | member+ | Sửa / giao việc (`assignee: null` để bỏ giao) |
+| PATCH | `/api/projects/:id/tasks/:taskId/move` | member+ | Kéo thả `{ status, index }` |
+| DELETE | `/api/projects/:id/tasks/:taskId` | người tạo / admin+ | Xoá (kèm bình luận) → 204 |
+| GET / POST | `/api/projects/:id/tasks/:taskId/comments` | viewer+ / member+ | Danh sách / viết bình luận |
+| PATCH | `/api/projects/:id/tasks/:taskId/comments/:commentId` | tác giả | Sửa bình luận `{ body }` (ghi `editedAt`, báo cho người **mới** được nhắc tên) |
+| DELETE | `/api/projects/:id/tasks/:taskId/comments/:commentId` | tác giả / admin+ | Xoá bình luận → 204 |
+| POST | `/api/projects/:id/tasks/:taskId/checklist` | member+ | Thêm mục `{ text }` → 201, trả task |
+| PATCH / DELETE | `/api/projects/:id/tasks/:taskId/checklist/:itemId` | member+ | Sửa `{ text?, done? }` / xoá mục, trả task |
+| GET / POST | `/api/projects/:id/invites` | admin+ | Link đang hoạt động / tạo link `{ role, expiresInDays }` → 201 (token chỉ trả 1 lần) |
+| DELETE | `/api/projects/:id/invites/:inviteId` | admin+ | Thu hồi link → 204 |
+| GET | `/api/invites/:token` | đăng nhập | Xem trước: tên dự án, vai trò, người mời, hạn, đã là thành viên chưa |
+| POST | `/api/invites/:token/accept` | đăng nhập | Tham gia dự án → `{ projectId, alreadyMember }` |
+| GET | `/api/notifications?unread=&limit=` | đăng nhập | Thông báo + `unreadCount` |
+| POST | `/api/notifications/:id/read`, `/api/notifications/read-all` | đăng nhập | Đánh dấu đã đọc |
+
+Vì sao kéo thả là endpoint riêng `/move` mà không dùng `PATCH` thường? Kéo thả gửi **vị trí trong cột** (`index`) chứ không gửi giá trị `position`. Server tự tính `position`, client không thể ghi đè trực tiếp.
+
+## 3. Phân quyền trong dự án
+
+| Quyền | Chủ dự án | Quản trị | Thành viên | Người xem |
+|---|:-:|:-:|:-:|:-:|
+| `project:read`: xem dự án, task, bình luận, lịch sử | ✔ | ✔ | ✔ | ✔ |
+| `task:write`: tạo, sửa, kéo thả, giao việc | ✔ | ✔ | ✔ | |
+| `task:delete_own`: xoá task mình tạo | ✔ | ✔ | ✔ | |
+| `comment:create` | ✔ | ✔ | ✔ | |
+| `task:delete_any`, `comment:delete_any` | ✔ | ✔ | | |
+| `member:manage`: thêm, xoá, đổi vai trò | ✔ | ✔ | | |
+| `project:update`: đổi tên, mô tả, màu | ✔ | ✔ | | |
+| `project:delete`, `project:transfer` | ✔ | | | |
+
+Không phải thành viên thì nhận **404** (không tiết lộ dự án có tồn tại hay không); là thành viên nhưng thiếu quyền thì nhận **403**.
+
+## 4. Realtime (Socket.IO)
 
 ```
-                        ┌──────────────── Docker Compose (Lec 10) ────────────────┐
- Trình duyệt            │                                                          │
- (React SPA, Lec 2–6)   │  ┌────────────┐   /api/*   ┌──────────────┐    ┌───────┐ │
- ── HTTP (Lec 1, 7) ───►│  │   Nginx    │──────────►│  Express API │───►│MongoDB│ │
-                        │  │ (Lec 10)   │           │  (Lec 8, 9)  │    │(Lec 8)│ │
-                        │  │ file tĩnh  │◄──────────│ JWT, bcrypt  │◄───│       │ │
-                        │  └────────────┘   JSON    └──────────────┘    └───────┘ │
-                        └──────────────────────────────────────────────────────────┘
+1. Client kết nối: io({ auth: (cb) => cb({ token: accessToken }) })
+2. Server (io.use) verify JWT → sai: từ chối với lỗi UNAUTHORIZED; hết hạn: lỗi TOKEN_EXPIRED
+   → client gọi /api/auth/refresh lấy token mới rồi kết nối lại
+3. Mỗi socket tự vào room  user:<userId>          (thông báo cá nhân)
+4. Mở bảng Kanban → emit('project:join', id)      server KIỂM TRA THÀNH VIÊN rồi mới cho vào room project:<id>
+5. Rời trang → emit('project:leave', id)
 ```
+
+| Sự kiện | Gửi tới room | Khi nào |
+|---|---|---|
+| `task:upsert` | project | Task được tạo, sửa, kéo thả, giao việc |
+| `task:delete` | project | Task bị xoá |
+| `comment:new`, `comment:update`, `comment:delete` | project | Bình luận mới / được sửa / bị xoá |
+| `presence:update` | project | Có người mở hoặc rời bảng → `{ projectId, online: [userId] }` |
+| `activity:new` | project | Mọi hành động được ghi lịch sử |
+| `project:updated` | project | Đổi thông tin dự án, thành viên, vai trò (client tải lại dự án để cập nhật quyền của chính mình) |
+| `project:deleted` | project | Dự án bị xoá → mọi người đang xem được đưa về trang Dự án |
+| `notification:new` | user | Có thông báo mới → chuông đỏ |
+| `project:removed` | user | Mình bị xoá khỏi dự án → bị đẩy khỏi room, giao diện tự rời trang |
