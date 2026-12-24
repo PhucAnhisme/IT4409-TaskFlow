@@ -7,3 +7,8 @@ coverage/
 
 # Lịch sử trò chuyện với AI (có thông tin cá nhân) – không đẩy lên GitHub
 chat-history/
+
+# Báo cáo Word/PDF (có email, MSSV) và file khoá của Word – chỉ lưu trên máy
+docs/*.docx
+docs/*.pdf
+~$*
