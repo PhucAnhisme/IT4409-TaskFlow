@@ -1,0 +1,15 @@
+# Render Blueprint: 1 web service miễn phí, database ở MongoDB Atlas.
+services:
+  - type: web
+    name: taskflow-it4409
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass # chỉ deploy khi GitHub Actions đạt
+    envVars:
+      - key: MONGO_URI
+        sync: false # nhập trên trang Render, không lưu trong Git
+      - key: JWT_ACCESS_SECRET
+        generateValue: true

@@ -8,6 +8,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middlewares/error.js';
 import { sanitizeBody } from './middlewares/sanitize.js';
+import { serveFrontend } from './middlewares/static.js';
 import authRoutes from './routes/auth.routes.js';
 import inviteRoutes from './routes/invite.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
@@ -18,7 +19,7 @@ import userRoutes from './routes/user.routes.js';
 export const app = express();
 
 // Chạy sau Nginx (reverse proxy) => tin header X-Forwarded-For để lấy IP thật của client.
-app.set('trust proxy', 1);
+app.set('trust proxy', env.trustProxy);
 
 // ---- Middleware toàn cục (thứ tự quan trọng!) ----
 app.use(helmet()); // Lec 9 – thêm các security header (CSP, X-Frame-Options, ...)
@@ -39,6 +40,9 @@ app.use('/api/users', userRoutes); // bài tập Lec 8 – chỉ admin
 app.use('/api/projects', projectRoutes); // BTL – quản lý công việc nhóm
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/invites', inviteRoutes); // BTL – tham gia dự án qua link mời
+
+// ---- Giao diện (chỉ khi deploy chung 1 service) ----
+if (env.staticDir) app.use(serveFrontend(env.staticDir));
 
 // ---- Xử lý lỗi (luôn đặt cuối cùng) ----
 app.use(notFound);

@@ -73,6 +73,10 @@ Danh sách endpoint, bảng phân quyền và sự kiện realtime: [docs/README
 
 ## Triển khai
 
+**Render (miễn phí):** tạo cluster MongoDB Atlas, vào Render chọn *New > Blueprint*, trỏ tới repo này và nhập `MONGO_URI`. Cấu hình nằm trong [render.yaml](render.yaml), giao diện và API chạy chung một service.
+
+**Server riêng:**
+
 Mỗi lần push lên `main`, GitHub Actions chạy test rồi đẩy Docker image lên GHCR. Trên server (cần HTTPS phía trước), đặt `IMAGE_PREFIX=ghcr.io/<user>/<repo>`, `JWT_ACCESS_SECRET` và `CLIENT_ORIGINS` trong `.env` rồi chạy:
 
 ```bash

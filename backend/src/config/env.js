@@ -29,12 +29,22 @@ export const env = {
   // thật nhanh, request đầu bị huỷ trước khi trình duyệt kịp lưu cookie mới).
   refreshReuseGraceMs: Number(process.env.REFRESH_REUSE_GRACE_SECONDS ?? 10) * 1000,
   // Danh sách origin được phép gọi API (CORS + kiểm tra Origin chống CSRF).
-  clientOrigins: (process.env.CLIENT_ORIGINS ?? 'http://localhost:5173,http://localhost:8080')
+  // Render tự đặt RENDER_EXTERNAL_URL = địa chỉ https của trang web.
+  clientOrigins: (
+    process.env.CLIENT_ORIGINS ??
+    process.env.RENDER_EXTERNAL_URL ??
+    'http://localhost:5173,http://localhost:8080'
+  )
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),
   // Cookie Secure = chỉ gửi qua HTTPS. Bật ở production thật (có HTTPS).
   cookieSecure: (process.env.COOKIE_SECURE ?? String(isProd)) === 'true',
+  // Số reverse proxy đứng trước ứng dụng, dùng để lấy đúng IP client cho rate limit.
+  trustProxy: Number(process.env.TRUST_PROXY ?? 1),
+  // Thư mục frontend đã build. Có giá trị => Express phục vụ luôn giao diện (deploy 1 service,
+  // vd Render). Bỏ trống => chỉ có API, giao diện do Nginx phục vụ (Docker Compose).
+  staticDir: process.env.STATIC_DIR ?? '',
   // Bao lâu quét hạn chót một lần để gửi nhắc việc (phút). 0 = tắt.
   reminderIntervalMinutes: Number(process.env.REMINDER_INTERVAL_MINUTES ?? 60),
 };
