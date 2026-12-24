@@ -195,7 +195,7 @@ const { theme } = useContext(ThemeContext);                   // 3. dùng ở b�
 
 TaskFlow có 2 context:
 - [ThemeContext.jsx](../frontend/src/context/ThemeContext.jsx): sáng/tối, lưu vào `localStorage`.
-- [AuthContext.jsx](../frontend/src/context/AuthContext.jsx): người dùng hiện tại, trạng thái `loading | authenticated | guest`, và các hàm `login`, `register`, `logout`. Khi mở trang, nó tự gọi `/auth/refresh` để khôi phục phiên.
+- [AuthContext.jsx](../frontend/src/context/AuthContext.jsx): người dùng hiện tại, trạng thái `loading | authenticated | guest`, và các hàm `login`, `register`, `logout`. Khi mở trang, nếu trình duyệt từng đăng nhập (cờ `hasSession` trong `localStorage`, không phải token), nó tự gọi `/auth/refresh` để khôi phục phiên.
 
 ## 7. Đọc frontend theo thứ tự này
 

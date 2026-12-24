@@ -2,17 +2,25 @@
 // tránh "prop drilling" (truyền props qua nhiều tầng không cần thiết).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as authApi from '../api/auth.js';
-import { refreshSession, setAccessToken, setSessionExpiredHandler } from '../api/client.js';
+import {
+  hasSessionHint,
+  refreshSession,
+  setAccessToken,
+  setSessionExpiredHandler,
+  setSessionHint,
+} from '../api/client.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   // 'loading' khi đang kiểm tra phiên đăng nhập lúc mở trang
-  const [status, setStatus] = useState('loading');
+  const [status, setStatus] = useState(() => (hasSessionHint() ? 'loading' : 'guest'));
 
   // Khi mở/tải lại trang: thử dùng refresh token (cookie) để khôi phục phiên.
+  // Khách chưa từng đăng nhập thì bỏ qua, tránh một request 401 vô ích.
   useEffect(() => {
+    if (!hasSessionHint()) return undefined;
     let ignore = false;
     refreshSession()
       .then((data) => {
@@ -39,6 +47,7 @@ export function AuthProvider({ children }) {
 
   const startSession = useCallback(({ user: nextUser, accessToken }) => {
     setAccessToken(accessToken);
+    setSessionHint(true);
     setUser(nextUser);
     setStatus('authenticated');
   }, []);
@@ -52,6 +61,7 @@ export function AuthProvider({ children }) {
       await authApi.logout();
     } finally {
       setAccessToken(null);
+      setSessionHint(false);
       setUser(null);
       setStatus('guest');
     }

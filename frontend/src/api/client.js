@@ -18,6 +18,20 @@ export function getAccessToken() {
   return accessToken;
 }
 
+// Cờ "trình duyệt này từng đăng nhập". JS không đọc được cookie HttpOnly nên cần cờ này để biết
+// có nên gọi /auth/refresh lúc mở trang không (khách mà gọi thì chắc chắn nhận 401).
+// Đây KHÔNG phải token: lộ hay sửa cờ này cũng không đăng nhập được.
+const SESSION_FLAG = 'hasSession';
+
+export function hasSessionHint() {
+  return localStorage.getItem(SESSION_FLAG) === '1';
+}
+
+export function setSessionHint(on) {
+  if (on) localStorage.setItem(SESSION_FLAG, '1');
+  else localStorage.removeItem(SESSION_FLAG);
+}
+
 export function setSessionExpiredHandler(handler) {
   onSessionExpired = handler;
 }
@@ -44,7 +58,13 @@ export function refreshSession() {
     .post(`${BASE_URL}/auth/refresh`, null, { withCredentials: true, timeout: 10_000 })
     .then((res) => {
       setAccessToken(res.data.data.accessToken);
+      setSessionHint(true);
       return res.data.data;
+    })
+    .catch((error) => {
+      // Chỉ xoá cờ khi server từ chối phiên; mất mạng tạm thời thì giữ để lần sau thử lại.
+      if (error.response?.status === 401) setSessionHint(false);
+      throw error;
     })
     .finally(() => {
       refreshPromise = null;
