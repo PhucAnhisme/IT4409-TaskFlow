@@ -1,0 +1,6 @@
+# Trang chủ được lập chỉ mục; các trang cần đăng nhập và API thì không.
+User-agent: *
+Disallow: /api/
+Disallow: /projects
+Disallow: /tasks
+Disallow: /invite
