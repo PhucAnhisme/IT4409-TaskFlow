@@ -40,8 +40,11 @@ export const env = {
     .filter(Boolean),
   // Cookie Secure = chỉ gửi qua HTTPS. Bật ở production thật (có HTTPS).
   cookieSecure: (process.env.COOKIE_SECURE ?? String(isProd)) === 'true',
-  // Số reverse proxy đứng trước ứng dụng, dùng để lấy đúng IP client cho rate limit.
-  trustProxy: Number(process.env.TRUST_PROXY ?? 1),
+  // Reverse proxy được tin khi đọc X-Forwarded-For (để rate limit theo đúng IP client):
+  // số tầng proxy (vd 1 = Nginx) hoặc danh sách dải IP cách nhau bằng dấu phẩy.
+  trustProxy: /^\d+$/.test(process.env.TRUST_PROXY ?? '1') ? Number(process.env.TRUST_PROXY ?? 1) : process.env.TRUST_PROXY,
+  // Mã commit đang chạy (Render tự đặt), trả về ở /api/health để biết đúng phiên bản.
+  version: (process.env.RENDER_GIT_COMMIT ?? 'local').slice(0, 7),
   // Thư mục frontend đã build. Có giá trị => Express phục vụ luôn giao diện (deploy 1 service,
   // vd Render). Bỏ trống => chỉ có API, giao diện do Nginx phục vụ (Docker Compose).
   staticDir: process.env.STATIC_DIR ?? '',

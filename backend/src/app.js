@@ -32,7 +32,7 @@ app.use(sanitizeBody); // Lec 9 – chống NoSQL injection
 // ---- Routes ----
 app.get('/api/health', (_req, res) => {
   const dbUp = mongoose.connection.readyState === 1;
-  res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down' });
+  res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down', version: env.version });
 });
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
