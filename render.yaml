@@ -13,3 +13,5 @@ services:
         sync: false # nhập trên trang Render, không lưu trong Git
       - key: JWT_ACCESS_SECRET
         generateValue: true
+      - key: TRUST_PROXY # Cloudflare + proxy của Render đứng trước ứng dụng => lấy đúng IP client cho rate limit
+        value: '3'
