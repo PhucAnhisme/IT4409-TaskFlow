@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <!-- Lec 2 – Cấu trúc tài liệu HTML + SEO cơ bản -->
+    <meta charset="UTF-8" />
+    <!-- Lec 3 – Meta viewport: bắt buộc cho responsive design -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskFlow – Quản lý công việc nhóm</title>
+    <meta
+      name="description"
+      content="TaskFlow giúp nhóm của bạn chia việc, theo dõi tiến độ trên bảng Kanban và cập nhật realtime. Miễn phí, nhanh, dùng được trên mọi thiết bị."
+    />
+    <meta name="theme-color" content="#4f46e5" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Lec 2 – JSON-LD: dữ liệu có cấu trúc giúp công cụ tìm kiếm hiểu trang web -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "TaskFlow",
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "Web",
+        "description": "Website quản lý công việc nhóm với bảng Kanban realtime",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" }
+      }
+    </script>
+  </head>
+  <body>
+    <noscript>Bạn cần bật JavaScript để dùng TaskFlow.</noscript>
+    <!-- Lec 6 – SPA: chỉ có MỘT trang HTML, React render toàn bộ giao diện vào #root -->
+    <div id="root"></div>
+    <!-- type="module": ES Modules (Lec 8). Vite tự chèn bundle khi build. -->
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+# Lec 10 – Docker Compose: chạy cả hệ thống (DB + API + Web) bằng MỘT lệnh:
+#   docker compose up -d --build      rồi mở http://localhost:8080
+name: taskflow
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db # Volume: dữ liệu còn nguyên khi container bị xoá/khởi động lại
+    # Không khai báo "ports" => DB chỉ truy cập được trong mạng nội bộ của compose (an toàn hơn)
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    build: ./backend
+    image: taskflow-backend:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Mặc định dùng MongoDB trong compose ("mongo" là tên service = hostname trong mạng Docker).
+      # Muốn dùng MongoDB Atlas: đặt MONGO_URI=mongodb+srv://... trong file .env ở thư mục gốc.
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/taskflow}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Hay dat JWT_ACCESS_SECRET trong file .env}
+      CLIENT_ORIGINS: ${CLIENT_ORIGINS:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      REMINDER_INTERVAL_MINUTES: ${REMINDER_INTERVAL_MINUTES:-60} # quét hạn chót để nhắc việc (0 = tắt)
+    depends_on:
+      mongo:
+        condition: service_healthy # chờ DB sẵn sàng rồi mới chạy API
+
+  frontend:
+    build: ./frontend
+    image: taskflow-frontend:local
+    restart: unless-stopped
+    ports:
+      - '8080:80' # cổng DUY NHẤT mở ra ngoài: máy-thật:8080 -> nginx:80
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

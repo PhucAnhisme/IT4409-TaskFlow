@@ -1,0 +1,43 @@
+# Dùng trên SERVER production: không build, chỉ kéo (pull) image đã được CI build sẵn
+# từ GitHub Container Registry. Xem docs/10-trien-khai.md.
+#   IMAGE_PREFIX=ghcr.io/<user>/<repo> IMAGE_TAG=sha-abc1234 docker compose -f docker-compose.prod.yml up -d
+name: taskflow
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    image: ${IMAGE_PREFIX:?Thieu IMAGE_PREFIX}-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/taskflow}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Thieu JWT_ACCESS_SECRET}
+      CLIENT_ORIGINS: ${CLIENT_ORIGINS:?Thieu CLIENT_ORIGINS}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    image: ${IMAGE_PREFIX}-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - '80:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

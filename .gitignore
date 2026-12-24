@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.env
+*.log
+.DS_Store
+
+# Lịch sử trò chuyện với AI (có thông tin cá nhân) – không đẩy lên GitHub
+chat-history/

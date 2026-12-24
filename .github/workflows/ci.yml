@@ -1,0 +1,109 @@
+# Lec 10 – CI/CD với GitHub Actions
+# Workflow -> Job -> Step. Chạy trên máy ảo (runner) ubuntu do GitHub cung cấp.
+#
+#   push/PR ──► [backend-test] ─┐
+#               [frontend-build]┴─► [docker: build & push image lên GHCR] ─► [deploy (tuỳ chọn)]
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # cho phép bấm chạy tay trên tab Actions
+
+jobs:
+  # ---------------- CI: kiểm thử backend ----------------
+  backend-test:
+    runs-on: ubuntu-latest
+    services:
+      mongo: # container MongoDB tạm thời chỉ dùng cho bước test
+        image: mongo:8
+        ports: ['27017:27017']
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+        env:
+          MONGO_URI: mongodb://localhost:27017/taskflow_test
+
+  # ---------------- CI: build frontend ----------------
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  # ---------------- Build Docker image & đẩy lên registry ----------------
+  docker:
+    needs: [backend-test, frontend-build] # chỉ chạy khi 2 job trên thành công
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # quyền đẩy image lên GitHub Container Registry
+    strategy:
+      matrix:
+        service: [backend, frontend] # chạy song song 2 lần cho 2 service
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tính tên image và tag
+        id: meta
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }} # token có sẵn, không cần tạo
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          push: true
+          # Tag theo commit (khuyên dùng – dễ rollback) + latest
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.image }}:latest
+
+  # ---------------- CD: deploy lên server qua SSH (tuỳ chọn) ----------------
+  # Bật bằng cách tạo Repository variable DEPLOY_ENABLED=true và các secret:
+  # SERVER_HOST, SERVER_USER, SERVER_SSH_KEY (Settings > Secrets and variables > Actions)
+  deploy:
+    needs: docker
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Tính tag image
+        id: meta
+        run: |
+          echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            cd ~/taskflow
+            export IMAGE_PREFIX=${{ steps.meta.outputs.prefix }} IMAGE_TAG=${{ steps.meta.outputs.tag }}
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d
+            docker image prune -f

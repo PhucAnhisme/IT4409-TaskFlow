@@ -1,0 +1,7 @@
+# Lưu mọi file văn bản với xuống dòng LF (giống Linux trong Docker/CI), kể cả khi sửa trên Windows.
+* text=auto eol=lf
+
+# File nhị phân – không đụng vào
+*.png binary
+*.jpg binary
+*.ico binary
